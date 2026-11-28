@@ -1,0 +1,265 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<!-- Hero Header Banner -->
+<div class="dashboard-hero mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge bg-white bg-opacity-25 text-white mb-2">Executive Risk Workspace</span>
+      <h3 class="mb-1 fw-bold">Credit Risk &amp; Loan Default Dashboard</h3>
+      <p class="mb-0 small text-white text-opacity-75">
+        Real-time monitoring of borrower profiles, loan applications, and Random Forest default probability scoring.
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('applicants.manage_applicants') }}" class="btn btn-light btn-sm fw-semibold px-3 py-2">
+        + New Applicant
+      </a>
+      <a href="{{ url_for('loans.manage_loans') }}" class="btn btn-warning btn-sm fw-semibold px-3 py-2 text-dark">
+        + Assess Loan
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card kpi-card border-0 shadow-sm h-100">
+      <div class="card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold text-uppercase">Total Applicants</div>
+          <div class="fs-2 fw-bold mt-1">{{ total_applicants }}</div>
+          <div class="text-muted small mt-1">Registered profiles</div>
+        </div>
+        <div class="kpi-icon-box bg-primary-subtle text-primary">A</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card kpi-card border-0 shadow-sm h-100">
+      <div class="card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold text-uppercase">Loan Applications</div>
+          <div class="fs-2 fw-bold mt-1">{{ total_loans }}</div>
+          <div class="text-muted small mt-1">Evaluated requests</div>
+        </div>
+        <div class="kpi-icon-box bg-info-subtle text-info">L</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card kpi-card border-0 shadow-sm h-100">
+      <div class="card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold text-uppercase">Approved Loans</div>
+          <div class="fs-2 fw-bold mt-1 text-success">{{ approved_loans }}</div>
+          <div class="text-muted small mt-1">Cleared facilities</div>
+        </div>
+        <div class="kpi-icon-box bg-success-subtle text-success">&#10003;</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card kpi-card border-0 shadow-sm h-100">
+      <div class="card-body d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold text-uppercase">High Risk Alerts</div>
+          <div class="fs-2 fw-bold mt-1 text-danger">{{ high_risk_count }}</div>
+          <div class="text-muted small mt-1">Probability &ge; 65%</div>
+        </div>
+        <div class="kpi-icon-box bg-danger-subtle text-danger">!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics & Model Summary Row -->
+{% set m = metrics_summary.get('best_metrics', metrics_summary) if metrics_summary else {} %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm h-100 rounded-3">
+      <div class="card-header bg-white fw-semibold py-3 border-bottom-0">
+        Risk Category Distribution
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center chart-box-min">
+        <canvas
+          id="riskChart"
+          class="chart-canvas-sm"
+          data-labels='{{ chart_labels | tojson }}'
+          data-values='{{ chart_values | tojson }}'>
+        </canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100 rounded-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3 border-bottom-0">
+        <span class="fw-semibold">Model Performance &amp; Risk Policy</span>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+          {{ metrics_summary.get('best_model', 'Random Forest') if metrics_summary else 'Random Forest' }}
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-4">
+            <div class="p-3 rounded-3 bg-light border text-center">
+              <div class="small text-muted">Accuracy</div>
+              <div class="fs-5 fw-bold text-dark">
+                {% if m and m.get('accuracy') is not none %}
+                  {{ "%.2f%%"|format(m.get('accuracy') * 100 if m.get('accuracy') <= 1 else m.get('accuracy')) }}
+                {% else %}
+                  N/A
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-3 rounded-3 bg-light border text-center">
+              <div class="small text-muted">Precision</div>
+              <div class="fs-5 fw-bold text-dark">
+                {% if m and m.get('precision') is not none %}
+                  {{ "%.2f%%"|format(m.get('precision') * 100 if m.get('precision') <= 1 else m.get('precision')) }}
+                {% else %}
+                  N/A
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-3 rounded-3 bg-light border text-center">
+              <div class="small text-muted">ROC-AUC</div>
+              <div class="fs-5 fw-bold text-dark">
+                {% if m and m.get('roc_auc') is not none %}
+                  {{ "%.4f"|format(m.get('roc_auc')) }}
+                {% else %}
+                  N/A
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="small text-muted mb-2 fw-semibold">Decision Threshold Policy</div>
+        <div class="d-flex flex-wrap gap-2 small">
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+            Low Risk: &lt; 35%
+          </span>
+          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2">
+            Medium Risk: 35% – 64.99%
+          </span>
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">
+            High Risk: &ge; 65%
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Predictions Table -->
+<div class="card border-0 shadow-sm rounded-3">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <span class="fw-semibold">Recent Risk Predictions</span>
+    <a href="{{ url_for('predictions.view_predictions') }}" class="btn btn-sm btn-outline-primary">View All</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Code</th>
+          <th>Applicant</th>
+          <th>Default Prob.</th>
+          <th>Risk Level</th>
+          <th>Decision</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in recent_predictions %}
+        {% set prob_pct = (r.default_probability * 100) %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ r.applicant_code }}</td>
+          <td>{{ r.applicant_name }}</td>
+          <td class="prob-cell">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-semibold">{{ "%.2f%%"|format(prob_pct) }}</span>
+            </div>
+            <div class="progress progress-thin">
+              <div class="progress-bar js-width-bar {% if r.risk_category == 'Low Risk' %}bg-success{% elif r.risk_category == 'Medium Risk' %}bg-warning{% else %}bg-danger{% endif %}"
+                   data-width="{{ [prob_pct, 100]|min }}"></div>
+            </div>
+          </td>
+          <td>
+            {% if r.risk_category == 'Low Risk' %}
+              <span class="badge bg-success">Low Risk</span>
+            {% elif r.risk_category == 'Medium Risk' %}
+              <span class="badge bg-warning text-dark">Medium Risk</span>
+            {% else %}
+              <span class="badge bg-danger">High Risk</span>
+            {% endif %}
+          </td>
+          <td>
+            {% set dec = r.officer_decision or 'Pending' %}
+            {% if dec == 'Approved' %}
+              <span class="badge rounded-pill text-bg-success">Approved</span>
+            {% elif dec == 'Rejected' %}
+              <span class="badge rounded-pill text-bg-danger">Rejected</span>
+            {% else %}
+              <span class="badge rounded-pill text-bg-secondary">{{ dec }}</span>
+            {% endif %}
+          </td>
+          <td class="text-muted small text-nowrap">{{ r.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="text-center text-muted py-4">
+            No predictions yet. Register an applicant and submit a loan application to score risk.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".js-width-bar").forEach((el) => {
+      const val = parseFloat(el.dataset.width || "0");
+      el.style.width = `${Math.max(0, Math.min(100, val))}%`;
+    });
+
+    const ctx = document.getElementById("riskChart");
+    if (!ctx || typeof Chart === "undefined") return;
+
+    const labels = JSON.parse(ctx.dataset.labels || "[]");
+    const values = JSON.parse(ctx.dataset.values || "[]");
+    const total = values.reduce((a, b) => a + Number(b || 0), 0);
+
+    new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: labels,
+        datasets: [{
+          data: total > 0 ? values : [1, 0, 0],
+          backgroundColor: ["#198754", "#ffc107", "#dc3545"],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "66%",
+        plugins: {
+          legend: { position: "bottom" }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

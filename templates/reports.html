@@ -1,0 +1,108 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h3 class="mb-1 fw-bold">Risk &amp; Model Evaluation Reports</h3>
+    <p class="text-muted mb-0 small">Portfolio risk distribution summary and trained Random Forest model evaluation metrics.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('predictions.view_predictions') }}" class="btn btn-outline-primary btn-sm px-3">
+      Prediction History
+    </a>
+    <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm px-3">
+      Print Report
+    </button>
+  </div>
+</div>
+
+<!-- Portfolio Risk Summary Table -->
+{% set ns = namespace(total_records=0, prob_weight=0) %}
+{% for s in summary_rows %}
+  {% set cnt = s.total_count or 0 %}
+  {% set avg_p = s.avg_prob or 0 %}
+  {% set ns.total_records = ns.total_records + cnt %}
+  {% set ns.prob_weight = ns.prob_weight + (cnt * avg_p) %}
+{% endfor %}
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+    <span class="fw-semibold">Portfolio Risk Summary by Category</span>
+    <span class="text-muted small">
+      Total Scored Loans: <strong>{{ ns.total_records }}</strong>
+      {% if ns.total_records > 0 %}
+        &bull; Overall Avg. Prob.: <strong>{{ "%.2f%%"|format((ns.prob_weight / ns.total_records) * 100) }}</strong>
+      {% endif %}
+    </span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Risk Category</th>
+          <th>Loan Count</th>
+          <th>Share (%)</th>
+          <th>Average Default Prob.</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in summary_rows %}
+        {% set cnt = s.total_count or 0 %}
+        {% set share_pct = (cnt / ns.total_records * 100) if ns.total_records > 0 else 0 %}
+        {% set avg_pct = (s.avg_prob or 0) * 100 %}
+        <tr>
+          <td>
+            {% if s.risk_category == 'Low Risk' %}
+              <span class="badge bg-success">Low Risk</span>
+            {% elif s.risk_category == 'Medium Risk' %}
+              <span class="badge bg-warning text-dark">Medium Risk</span>
+            {% else %}
+              <span class="badge bg-danger">High Risk</span>
+            {% endif %}
+          </td>
+          <td class="fw-semibold">{{ cnt }}</td>
+          <td class="text-nowrap">{{ "%.1f%%"|format(share_pct) }}</td>
+          <td style="min-width: 150px;">
+            <div class="small mb-1">{{ "%.2f%%"|format(avg_pct) }}</div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar js-width-bar {% if s.risk_category == 'Low Risk' %}bg-success{% elif s.risk_category == 'Medium Risk' %}bg-warning{% else %}bg-danger{% endif %}"
+                   data-width="{{ [avg_pct, 100]|min }}"></div>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="text-center text-muted py-4">
+            No prediction summary data available yet. Submit a loan application to populate this report.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Model Evaluation Metrics -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <span class="fw-semibold">Model Evaluation Metrics (JSON Artifact)</span>
+    <span class="badge bg-secondary">Random Forest</span>
+  </div>
+  <div class="card-body">
+    {% if metrics_summary %}
+      <pre class="bg-light border rounded p-3 mb-0 small" style="max-height: 360px; overflow: auto;">{{ metrics_summary | tojson(indent=2) }}</pre>
+    {% else %}
+      <div class="text-muted small py-2">
+        No model evaluation metrics file found yet.
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".js-width-bar").forEach(function (el) {
+    const val = parseFloat(el.dataset.width || "0");
+    el.style.width = Math.max(0, Math.min(100, val)) + "%";
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,143 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h3 class="mb-1 fw-bold">Loan Applications &amp; Risk Scoring</h3>
+    <p class="text-muted mb-0 small">Submit borrower loan requests and evaluate default probability using the trained Random Forest model.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('applicants.manage_applicants') }}" class="btn btn-outline-secondary btn-sm px-3">
+      Manage Applicants
+    </a>
+    <a href="{{ url_for('predictions.view_predictions') }}" class="btn btn-outline-primary btn-sm px-3">
+      Prediction History
+    </a>
+  </div>
+</div>
+
+<!-- New Loan Application Form -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-semibold py-3">
+    New Loan Application
+  </div>
+  <div class="card-body">
+    <form method="post" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label for="applicant_id" class="form-label small fw-semibold">Applicant</label>
+        <select id="applicant_id" name="applicant_id" class="form-select" required>
+          {% for a in applicants %}
+            <option value="{{ a.id }}">{{ a.applicant_code }} - {{ a.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-md-2">
+        <label for="loan_amount" class="form-label small fw-semibold">Loan Amount</label>
+        <input id="loan_amount" name="loan_amount" type="number" step="0.01" min="1" class="form-control" value="12000" required>
+      </div>
+
+      <div class="col-sm-6 col-md-2">
+        <label for="loan_duration_months" class="form-label small fw-semibold">Term (Months)</label>
+        <input id="loan_duration_months" name="loan_duration_months" type="number" min="1" max="360" class="form-control" value="24" required>
+      </div>
+
+      <div class="col-sm-6 col-md-2">
+        <label for="loan_intent" class="form-label small fw-semibold">Loan Intent</label>
+        <select id="loan_intent" name="loan_intent" class="form-select">
+          <option value="PERSONAL">PERSONAL</option>
+          <option value="EDUCATION">EDUCATION</option>
+          <option value="MEDICAL">MEDICAL</option>
+          <option value="VENTURE">VENTURE</option>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-md-2">
+        <label for="loan_interest_rate" class="form-label small fw-semibold">Interest Rate (%)</label>
+        <input id="loan_interest_rate" name="loan_interest_rate" type="number" step="0.01" min="0" max="100" class="form-control" value="11.5" required>
+      </div>
+
+      <div class="col-12 d-flex justify-content-end pt-1">
+        <button type="submit" class="btn btn-success px-4">
+          Submit &amp; Predict Risk
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Submitted Loan Applications Table -->
+{% set ns = namespace(total_amt=0) %}
+{% for l in loans %}
+  {% set ns.total_amt = ns.total_amt + (l.loan_amount or 0) %}
+{% endfor %}
+
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+    <span class="fw-semibold">Submitted Loan Applications ({{ loans|length }})</span>
+    <span class="text-muted small">Total Requested Volume: <strong>{{ "{:,.2f}".format(ns.total_amt) }}</strong></span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>App Code</th>
+          <th>Applicant</th>
+          <th>Loan Amount</th>
+          <th>Term</th>
+          <th>Intent</th>
+          <th>Rate</th>
+          <th>Default Prob.</th>
+          <th>Risk Category</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in loans %}
+        {% set raw_prob = l.default_probability or 0 %}
+        {% set prob_pct = raw_prob * 100 %}
+        {% set risk = l.risk_category or 'Pending' %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ l.application_code }}</td>
+          <td>{{ l.applicant_name }}</td>
+          <td class="fw-semibold text-nowrap">{{ "{:,.2f}".format(l.loan_amount or 0) }}</td>
+          <td class="text-nowrap">{{ l.loan_duration_months }} mos</td>
+          <td><span class="badge bg-light text-dark border">{{ l.loan_intent }}</span></td>
+          <td class="text-nowrap">{{ l.loan_interest_rate }}%</td>
+          <td style="min-width: 130px;">
+            <div class="small mb-1">{{ "%.2f%%"|format(prob_pct) }}</div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar js-width-bar {% if risk == 'Low Risk' %}bg-success{% elif risk == 'Medium Risk' %}bg-warning{% elif risk == 'High Risk' %}bg-danger{% else %}bg-secondary{% endif %}"
+                   data-width="{{ [prob_pct, 100]|min }}"></div>
+            </div>
+          </td>
+          <td>
+            {% if risk == 'Low Risk' %}
+              <span class="badge bg-success">Low Risk</span>
+            {% elif risk == 'Medium Risk' %}
+              <span class="badge bg-warning text-dark">Medium Risk</span>
+            {% elif risk == 'High Risk' %}
+              <span class="badge bg-danger">High Risk</span>
+            {% else %}
+              <span class="badge bg-secondary">{{ risk }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-4">
+            No loan applications submitted yet. Use the form above to create one and run risk scoring.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".js-width-bar").forEach(function (el) {
+    const val = parseFloat(el.dataset.width || "0");
+    el.style.width = Math.max(0, Math.min(100, val)) + "%";
+  });
+</script>
+{% endblock %}

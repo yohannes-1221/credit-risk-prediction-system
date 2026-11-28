@@ -1,0 +1,148 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h3 class="mb-1 fw-bold">Borrower Applicants</h3>
+    <p class="text-muted mb-0 small">Register and manage applicant demographic, income, and credit profile records for risk evaluation.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('loans.manage_loans') }}" class="btn btn-success btn-sm px-3">
+      + New Loan Assessment
+    </a>
+  </div>
+</div>
+
+<!-- Register Applicant Form -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-semibold py-3">
+    Register New Applicant
+  </div>
+  <div class="card-body">
+    <form method="post" class="row g-3">
+      <div class="col-md-4">
+        <label for="full_name" class="form-label small fw-semibold">Full Name</label>
+        <input id="full_name" name="full_name" class="form-control" placeholder="e.g. Yohannes Tafere" required>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="age" class="form-label small fw-semibold">Age</label>
+        <input id="age" name="age" type="number" min="18" max="100" class="form-control" value="28" required>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="gender" class="form-label small fw-semibold">Gender</label>
+        <select id="gender" name="gender" class="form-select">
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="education" class="form-label small fw-semibold">Education</label>
+        <select id="education" name="education" class="form-select">
+          <option value="Bachelor">Bachelor</option>
+          <option value="Master">Master</option>
+          <option value="High School">High School</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="home_ownership" class="form-label small fw-semibold">Housing Status</label>
+        <select id="home_ownership" name="home_ownership" class="form-select">
+          <option value="RENT">RENT</option>
+          <option value="OWN">OWN</option>
+          <option value="MORTGAGE">MORTGAGE</option>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-md-3">
+        <label for="person_income" class="form-label small fw-semibold">Annual Income</label>
+        <input id="person_income" name="person_income" type="number" step="0.01" min="0" class="form-control" value="60000" required>
+      </div>
+
+      <div class="col-sm-6 col-md-2">
+        <label for="employee_experience" class="form-label small fw-semibold">Experience (Yrs)</label>
+        <input id="employee_experience" name="employee_experience" type="number" min="0" max="60" class="form-control" value="3" required>
+      </div>
+
+      <div class="col-sm-6 col-md-2">
+        <label for="credit_history" class="form-label small fw-semibold">Credit History (Yrs)</label>
+        <input id="credit_history" name="credit_history" type="number" min="0" max="60" class="form-control" value="4" required>
+      </div>
+
+      <div class="col-sm-6 col-md-2">
+        <label for="credit_score" class="form-label small fw-semibold">Credit Score</label>
+        <input id="credit_score" name="credit_score" type="number" min="300" max="900" class="form-control" value="700" required>
+      </div>
+
+      <div class="col-sm-6 col-md-3">
+        <label for="previous_loan" class="form-label small fw-semibold">Previous Default / Loan</label>
+        <select id="previous_loan" name="previous_loan" class="form-select">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+
+      <div class="col-12 d-flex justify-content-end pt-2">
+        <button type="submit" class="btn btn-primary px-4">
+          Add Applicant
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Registered Applicants Table -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <span class="fw-semibold">Registered Applicants ({{ applicants|length }})</span>
+    <span class="text-muted small">Click "+ New Loan Assessment" to score an applicant</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Code</th>
+          <th>Full Name</th>
+          <th>Age / Gender</th>
+          <th>Education</th>
+          <th>Housing</th>
+          <th>Annual Income</th>
+          <th>Credit Score</th>
+          <th>Prev. Loan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in applicants %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ a.applicant_code }}</td>
+          <td class="fw-semibold">{{ a.full_name }}</td>
+          <td class="text-nowrap">{{ a.age }} yrs / {{ a.gender }}</td>
+          <td>{{ a.education }}</td>
+          <td><span class="badge bg-light text-dark border">{{ a.home_ownership }}</span></td>
+          <td class="text-nowrap">{{ "{:,.2f}".format(a.person_income or 0) }}</td>
+          <td>
+            {% set sc = a.credit_score or 0 %}
+            {% if sc >= 700 %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle">{{ sc }}</span>
+            {% elif sc >= 600 %}
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ sc }}</span>
+            {% else %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ sc }}</span>
+            {% endif %}
+          </td>
+          <td>{{ a.previous_loan }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-4">
+            No applicants registered yet. Fill out the form above to add your first borrower.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

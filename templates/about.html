@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h3 class="mb-1 fw-bold">About Credit Risk &amp; Loan Default Prediction System</h3>
+    <p class="text-muted mb-0 small">
+      Decision-support platform for evaluating borrower creditworthiness, default risk probability, and loan portfolio health.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm px-3">
+      Dashboard
+    </a>
+    <a href="{{ url_for('loans.manage_loans') }}" class="btn btn-primary btn-sm px-3">
+      Assess Loan
+    </a>
+  </div>
+</div>
+
+<!-- System Overview -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-semibold py-3">
+    System Overview &amp; Objective
+  </div>
+  <div class="card-body">
+    <p class="mb-2">
+      The <strong>Credit Risk Assessment and Loan Default Prediction System</strong> assists lending officers and administrators
+      in assessing loan applicants consistently using historical borrower profiles, loan exposure metrics, and a trained
+      <strong>Random Forest</strong> classification model.
+    </p>
+    <p class="mb-0 text-muted small">
+      Rather than relying solely on manual estimation, the system computes loan-to-income ratios, estimates default
+      probability, assigns risk tiers, and records predictions in a relational audit trail.
+    </p>
+  </div>
+</div>
+
+<!-- Risk Tiers & Architecture -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold py-3">
+        Risk Classification Policy
+      </div>
+      <div class="card-body">
+        <p class="small text-muted mb-3">
+          Predicted default probability ($p$) is mapped into three operational risk tiers:
+        </p>
+        <div class="d-flex flex-column gap-2">
+          <div class="p-2 rounded border bg-light d-flex justify-content-between align-items-center">
+            <span class="badge bg-success">Low Risk</span>
+            <span class="small fw-semibold">Probability &lt; 35%</span>
+          </div>
+          <div class="p-2 rounded border bg-light d-flex justify-content-between align-items-center">
+            <span class="badge bg-warning text-dark">Medium Risk</span>
+            <span class="small fw-semibold">35% &le; Probability &lt; 65%</span>
+          </div>
+          <div class="p-2 rounded border bg-light d-flex justify-content-between align-items-center">
+            <span class="badge bg-danger">High Risk</span>
+            <span class="small fw-semibold">Probability &ge; 65%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold py-3">
+        Core Technical Stack
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-0 small d-flex flex-column gap-2">
+          <li><strong>Backend &amp; Routing:</strong> Python 3.12, Flask, Flask Blueprints, Werkzeug</li>
+          <li><strong>Database:</strong> MariaDB / MySQL (`credit_risk_db`) with relational audit tables</li>
+          <li><strong>Machine Learning:</strong> Scikit-learn (Random Forest), Pandas, NumPy, Joblib</li>
+          <li><strong>Frontend &amp; Reporting:</strong> Jinja2, Bootstrap 5, Chart.js, Printable Reports</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- End-to-End Workflow -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white fw-semibold py-3">
+    End-to-End Evaluation Workflow
+  </div>
+  <div class="card-body">
+    <div class="row g-3 small">
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-3 rounded bg-light border h-100">
+          <div class="fw-bold text-primary mb-1">1. Applicant Profile</div>
+          <div class="text-muted">Register borrower income, employment experience, credit history, and credit score.</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-3 rounded bg-light border h-100">
+          <div class="fw-bold text-primary mb-1">2. Loan Request</div>
+          <div class="text-muted">Enter loan amount, duration, intent, and interest rate; compute loan-to-income share.</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-3 rounded bg-light border h-100">
+          <div class="fw-bold text-primary mb-1">3. Risk Scoring</div>
+          <div class="text-muted">Align features to model columns and predict default probability and risk tier.</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-3 rounded bg-light border h-100">
+          <div class="fw-bold text-primary mb-1">4. Audit &amp; Reports</div>
+          <div class="text-muted">Review prediction history, risk distribution charts, and model evaluation metrics.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

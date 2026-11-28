@@ -1,0 +1,132 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h3 class="mb-1 fw-bold">Prediction History</h3>
+    <p class="text-muted mb-0 small">Audit log of default probability scores, risk classifications, and loan application references.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('loans.manage_loans') }}" class="btn btn-success btn-sm px-3">
+      + New Loan Assessment
+    </a>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm px-3">
+      Dashboard
+    </a>
+  </div>
+</div>
+
+<!-- Summary Strip -->
+{% set ns = namespace(low_cnt=0, med_cnt=0, high_cnt=0, prob_sum=0) %}
+{% for p in predictions %}
+  {% set ns.prob_sum = ns.prob_sum + (p.default_probability or 0) %}
+  {% if p.risk_category == 'Low Risk' %}
+    {% set ns.low_cnt = ns.low_cnt + 1 %}
+  {% elif p.risk_category == 'Medium Risk' %}
+    {% set ns.med_cnt = ns.med_cnt + 1 %}
+  {% elif p.risk_category == 'High Risk' %}
+    {% set ns.high_cnt = ns.high_cnt + 1 %}
+  {% endif %}
+{% endfor %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body py-3">
+        <div class="text-muted small fw-semibold">Total Predictions</div>
+        <div class="fs-4 fw-bold mt-1">{{ predictions|length }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body py-3">
+        <div class="text-muted small fw-semibold">Low Risk</div>
+        <div class="fs-4 fw-bold text-success mt-1">{{ ns.low_cnt }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body py-3">
+        <div class="text-muted small fw-semibold">Medium Risk</div>
+        <div class="fs-4 fw-bold text-warning mt-1">{{ ns.med_cnt }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body py-3">
+        <div class="text-muted small fw-semibold">High Risk</div>
+        <div class="fs-4 fw-bold text-danger mt-1">{{ ns.high_cnt }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Predictions Table -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <span class="fw-semibold">Scored Loan Applications</span>
+    {% if predictions|length > 0 %}
+      <span class="text-muted small">
+        Avg. Default Prob.: <strong>{{ "%.2f%%"|format((ns.prob_sum / (predictions|length)) * 100) }}</strong>
+      </span>
+    {% endif %}
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Applicant</th>
+          <th>App Code</th>
+          <th>Default Prob.</th>
+          <th>Risk Category</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in predictions %}
+        {% set prob_pct = (p.default_probability or 0) * 100 %}
+        <tr>
+          <td class="text-muted">#{{ p.id }}</td>
+          <td class="fw-semibold">{{ p.applicant_name }}</td>
+          <td class="fw-semibold text-nowrap">{{ p.application_code or '-' }}</td>
+          <td class="prob-cell">
+            <div class="small mb-1">{{ "%.2f%%"|format(prob_pct) }}</div>
+            <div class="progress progress-thin">
+              <div class="progress-bar js-width-bar {% if p.risk_category == 'Low Risk' %}bg-success{% elif p.risk_category == 'Medium Risk' %}bg-warning{% else %}bg-danger{% endif %}"
+                   data-width="{{ [prob_pct, 100]|min }}"></div>
+            </div>
+          </td>
+          <td>
+            {% if p.risk_category == 'Low Risk' %}
+              <span class="badge bg-success">Low Risk</span>
+            {% elif p.risk_category == 'Medium Risk' %}
+              <span class="badge bg-warning text-dark">Medium Risk</span>
+            {% else %}
+              <span class="badge bg-danger">High Risk</span>
+            {% endif %}
+          </td>
+          <td class="text-muted small text-nowrap">{{ p.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="text-center text-muted py-4">
+            No prediction records found yet. Submit a loan application to generate a risk score.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".js-width-bar").forEach(function (el) {
+    const val = parseFloat(el.dataset.width || "0");
+    el.style.width = Math.max(0, Math.min(100, val)) + "%";
+  });
+</script>
+{% endblock %}
