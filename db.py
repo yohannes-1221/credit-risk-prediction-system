@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import re
 import mysql.connector
 from mysql.connector import Error
@@ -8,12 +8,21 @@ from config import Config
 BASE_DIR = Path(__file__).resolve().parent
 
 
+def _ssl_kwargs() -> dict:
+    kwargs = {"ssl_disabled": False}
+    if Config.MYSQL_SSL_CA:
+        kwargs["ssl_ca"] = Config.MYSQL_SSL_CA
+        kwargs["ssl_verify_cert"] = True
+    return kwargs
+
+
 def get_server_connection():
     return mysql.connector.connect(
         host=Config.MYSQL_HOST,
         port=Config.MYSQL_PORT,
         user=Config.MYSQL_USER,
         password=Config.MYSQL_PASSWORD,
+        **_ssl_kwargs(),
     )
 
 
@@ -24,6 +33,7 @@ def get_db_connection():
         user=Config.MYSQL_USER,
         password=Config.MYSQL_PASSWORD,
         database=Config.MYSQL_DATABASE,
+        **_ssl_kwargs(),
     )
 
 
@@ -41,12 +51,14 @@ def init_database():
     raw_sql = schema_path.read_text(encoding="utf-8")
     clean_sql = _strip_sql_comments(raw_sql)
 
-    conn = get_server_connection()
+    conn = get_db_connection()
     cursor = conn.cursor()
     try:
         for statement in clean_sql.split(";"):
             stmt = statement.strip()
             if stmt:
+                if re.match(r"^(CREATE\s+DATABASE|USE)\b", stmt, flags=re.IGNORECASE):
+                    continue
                 cursor.execute(stmt)
         conn.commit()
     except Error:
@@ -92,4 +104,4 @@ def seed_default_users():
 
 if __name__ == "__main__":
     init_database()
-    print("Database 'credit_risk_db' initialized and default users seeded.")
+    print(f"Database '{Config.MYSQL_DATABASE}' initialized and default users seeded.")
