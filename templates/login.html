@@ -48,7 +48,7 @@
             {% endif %}
           {% endwith %}
 
-          <form method="POST" action="{{ url_for('auth.login') }}">
+          <form method="POST" action="{{ url_for('auth.login') }}" autocomplete="off">
             <div class="mb-3">
               <label for="username" class="form-label small fw-semibold">Username</label>
               <input
@@ -57,6 +57,7 @@
                 id="username"
                 name="username"
                 placeholder="Enter your username"
+                autocomplete="off"
                 required
                 autofocus />
             </div>
@@ -69,6 +70,7 @@
                 id="password"
                 name="password"
                 placeholder="Enter your password"
+                autocomplete="new-password"
                 required />
             </div>
 

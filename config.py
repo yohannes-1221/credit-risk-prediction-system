@@ -11,10 +11,10 @@ class Config:
 
     # MySQL / TiDB Cloud Configuration
     MYSQL_HOST = os.environ.get("MYSQL_HOST", "127.0.0.1")
-    MYSQL_PORT = int(os.environ.get("MYSQL_PORT", 4000))
+    MYSQL_PORT = int(os.environ.get("MYSQL_PORT", 3307))
     MYSQL_USER = os.environ.get("MYSQL_USER", "root")
     MYSQL_PASSWORD = os.environ.get("MYSQL_PASSWORD", "")
-    MYSQL_DATABASE = os.environ.get("MYSQL_DATABASE", "test")
+    MYSQL_DATABASE = os.environ.get("MYSQL_DATABASE", "credit_risk_db")
     MYSQL_SSL_CA = os.environ.get("MYSQL_SSL_CA", "")
 
     # ML & Dataset Paths
